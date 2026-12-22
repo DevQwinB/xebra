@@ -861,6 +861,73 @@ function CopyAddress({ value }: { value: string }) {
   );
 }
 
+export const LAYERZERO_MOVING_STEPS: [string, string, string, string] = [
+  "You approve",
+  "It leaves",
+  "It is checked",
+  "They get it",
+];
+
+/**
+ * How long a LayerZero send usually takes, in words, from what was measured on 21 December 2026
+ * (the median of recent sends). Out of Stellar it is about half an hour whatever the destination;
+ * into Stellar it depends on the chain it starts on. A chain we have not measured gets the
+ * cautious figure, never a guess that sounds exact.
+ */
+const LZ_MEASURED: Readonly<Record<string, string>> = {
+  polygon: "about 2 minutes",
+  ethereum: "about 20 minutes",
+  arbitrum: "about 20 minutes",
+  plasma: "about 30 minutes",
+  ink: "about 50 minutes",
+};
+const LZ_FROM_STELLAR = "about half an hour";
+const LZ_UNMEASURED = "up to an hour";
+
+export function layerZeroWindow(from: string, to: string): string {
+  if (from === "stellar") return LZ_FROM_STELLAR;
+  if (to === "stellar") return LZ_MEASURED[from] ?? LZ_UNMEASURED;
+  return LZ_UNMEASURED;
+}
+
+export interface LayerZeroMovingCopyOptions {
+  /** How many of the four stripes are finished. */
+  done: 0 | 1 | 2 | 3 | 4;
+  /** How long it usually takes, in words: `layerZeroWindow`. */
+  takes?: string | undefined;
+  /** This send's page on LayerZero Scan. */
+  scanUrl?: string | undefined;
+}
+
+/**
+ * The words on the "On the way" screen for a send over LayerZero: no Circle, no jargon, the real
+ * usual time, and what to do if it stalls (the coins are never lost; the delivery can be retried).
+ * Pass them to `MovingScreen` as `steps`, `nowLine` and `stuck`: that screen is shared with Circle
+ * sends and is left as it is.
+ */
+export function layerZeroMovingCopy({
+  done,
+  takes = LZ_UNMEASURED,
+  scanUrl = "https://layerzeroscan.com",
+}: LayerZeroMovingCopyOptions): {
+  steps: [string, string, string, string];
+  nowLine: string;
+  stuck: string;
+} {
+  const nowLines: Record<0 | 1 | 2 | 3 | 4, string> = {
+    0: "Confirm the send in your wallet.",
+    1: `Sent. It usually arrives in ${takes}.`,
+    2: `It is being checked on the way. It usually arrives in ${takes}.`,
+    3: "Checked. It is being handed to the receiver now.",
+    4: "It has arrived.",
+  };
+  return {
+    steps: LAYERZERO_MOVING_STEPS,
+    nowLine: nowLines[done],
+    stuck: `Your coins are not lost. If it has not arrived after an hour, open it on LayerZero Scan (${scanUrl}): the receiver or anyone else can retry the delivery there.`,
+  };
+}
+
 /**
  * On the way: four stripes that fill as the transfer moves, bottom to top on phones and left to
  * right on desktop; the coin sits on the stripe in progress. `done` is how many are finished.
