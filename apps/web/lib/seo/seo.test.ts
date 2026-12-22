@@ -540,3 +540,22 @@ describe("how it works and other coins", () => {
     expect(md).toContain("The coin you send is the coin that arrives");
   });
 });
+
+describe("the security page and the coin issuers", () => {
+  const security =
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false).find((d) => d.path === "/security")
+      ?.markdown ?? "";
+
+  it("lists the Stellar issuer of each coin, and says what the page can and cannot tell", () => {
+    expect(security).toContain("## What the coin issuers can do");
+    for (const issuer of [
+      "GA5ZSEJYB37JRC5AVCIA5MOP4RHTM335X2KGX3IHOJAPP5RE34K4KZVN",
+      "GATISXX6BZ6NC7IKQBY37CJD4SOZL3CYZJWXEDG6JVIY4WBS6KXJHN6Q",
+      "GDQE7IXJ4HUHV6RQHIUPRJSEZE4DRS5WY577O2FY6YQ5LVWZ7JZTU2V5",
+      "GDJ5BNU5NN6NQ54D7OX6NQTUYNBZ42CAT33QGM5BIQ2QIYADAC5ICH47",
+    ]) {
+      expect(security).toContain(issuer);
+    }
+    expect(security).toContain("They do not say what an issuer has done or will do");
+  });
+});
