@@ -9,7 +9,7 @@ import {
 } from "@xebra/sdk/core";
 import { describe, expect, it } from "vitest";
 import robots from "../../app/robots";
-import { buildDocs, coinEntriesFromApi } from "./docs";
+import { buildDocs, coinEntriesFromApi, otherCoins } from "./docs";
 import { faqFor } from "./faq";
 import { articleLd, breadcrumbLd, faqLd, ogImagePath } from "./json-ld";
 import { llmsFullTxt, llmsTxt } from "./llms";
@@ -478,5 +478,45 @@ describe("reading the coins off /v1/routes", () => {
     const md = docs.find((d) => d.path === "/routes")?.markdown ?? "";
     expect(md).toContain("### USDT0");
     expect(md).toContain("**From Stellar** to Ink.");
+  });
+});
+
+describe("the fees page and other coins", () => {
+  const fees = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/fees")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(fees()).not.toContain("Other stablecoins");
+    expect(
+      fees(coinEntriesFromApi({ routes: [{ from: "stellar", to: "solana", coins: ["USDC"] }] })),
+    ).not.toContain("Other stablecoins");
+  });
+
+  it("names the coins the API lists, with the fee it really charges, and no swap", () => {
+    const md = fees(
+      coinEntriesFromApi({
+        routes: [
+          { from: "stellar", to: "ethereum", coins: ["USDC", "USDT0", "PYUSD"] },
+          { from: "stellar", to: "ink", coins: ["USDT0"] },
+        ],
+      }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 and PYUSD are sent over LayerZero");
+    expect(md).toContain("0.01% of the amount plus 0.01 of the coin");
+    expect(md).toContain("receiver gets 99.98 USDT0");
+    expect(md).toContain("No swap");
+  });
+
+  it("lists each coin once, and never USDC", () => {
+    expect(
+      otherCoins([
+        { coin: "USDC", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ethereum" },
+        { coin: "USDT0", from: "stellar", to: "ink" },
+      ]),
+    ).toEqual(["USDT0"]);
+    expect(otherCoins(undefined)).toEqual([]);
   });
 });

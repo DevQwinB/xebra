@@ -133,7 +133,33 @@ USDC on Solana is held in a token account that belongs to a wallet. You give the
   };
 }
 
-function fees(routes: RouteInfo[], arcViaWrapper: boolean): Doc {
+/** The coins other than USDC that `/v1/routes` lists on some route, in the order it lists them. */
+export function otherCoins(routeCoins?: readonly RouteCoinEntry[]): string[] {
+  return [...new Set((routeCoins ?? []).map((e) => e.coin).filter((c) => c !== "USDC"))];
+}
+
+/**
+ * The fees page's account of coins sent over LayerZero. Only written while the API lists such a
+ * coin on a route: a page that described them before they could be sent would be false. The rule
+ * is the one the API prices from, and the worked example is that rule's arithmetic, not a quote
+ * (LayerZero's own fee moves with gas, so it is not given as a number here).
+ */
+function otherCoinsSection(coins: readonly string[]): string {
+  if (coins.length === 0) return "";
+  return `## Other stablecoins
+
+${list([...coins])} are sent over LayerZero, not Circle's CCTP. The coin's own contracts move it; no Xebra contract holds it. Every cost is in the quote before you sign:
+
+- **Xebra's fee:** the same as for USDC: 0.01% of the amount plus 0.01 of the coin. It comes out of the amount you enter, and is paid as a second transaction in the same coin.
+- **LayerZero's fee:** for delivering the message. It is paid in the gas coin of the chain you send from (XLM from Stellar, ETH from Ethereum), on top of the amount, and it moves with gas. The quote shows it.
+- **No swap.** The coin you send is the coin that arrives.
+
+For example, sending 100 USDT0: Xebra's fee is 0.02 (0.01 for the 0.01%, 0.01 fixed), so the receiver gets 99.98 USDT0, and you pay LayerZero's fee in XLM or ETH besides.
+
+`;
+}
+
+function fees(routes: RouteInfo[], arcViaWrapper: boolean, coins: readonly string[] = []): Doc {
   const stellarCaps = routes.filter((r) => r.from === "stellar");
   // A relayed route has no Circle delivery, so no cap to list.
   const arcCaps = routes.filter(
@@ -203,7 +229,7 @@ ${[...stellarCaps, ...arcCaps]
 
 Because Circle's fee may be at most a tenth of what is burned, the smallest transfer depends on the route and on Circle's fee that day. From Stellar it is about 1 USDC to Arc, about 2 USDC to an existing Solana account and more to a new one. The bridge tells you if an amount is too small before you sign.
 
-## Related
+${otherCoinsSection(coins)}## Related
 
 - [How it works](/how-it-works)
 - [Routes](/routes)
@@ -540,7 +566,7 @@ export function buildDocs(
   return [
     overview(routes, arcViaWrapper),
     howItWorks(),
-    fees(routes, arcViaWrapper),
+    fees(routes, arcViaWrapper, otherCoins(routeCoins)),
     routesIndex(routes, routeCoins),
     security(arcViaWrapper),
     faqDoc(faqFor(arcViaWrapper)),
