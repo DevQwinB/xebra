@@ -23,8 +23,8 @@ export function findTransfer(record: TransfersRecord, tx: string): RecordedTrans
   return record.transfers.find((t) => sameTx(t.sourceTx, wanted)) ?? null;
 }
 
-const usdc = (n: number, digits: number) =>
-  `${formatUsdcDisplay(n, { minDecimals: digits, maxDecimals: 6 })} USDC`;
+const usdc = (n: number, digits: number, coin = "USDC") =>
+  `${formatUsdcDisplay(n, { minDecimals: digits, maxDecimals: 6 })} ${coin}`;
 
 /**
  * What the arrival contract did, in plain words, from the recorded event and never inferred. Shares
@@ -49,8 +49,8 @@ export function receiptFigures(t: RecordedTransfer): {
   const known = [t.xebraFee, t.circleFee].filter((f): f is number => f !== null);
   const fees = known.length ? Math.round(known.reduce((a, b) => a + b, 0) * 1e6) / 1e6 : null;
   return {
-    sent: t.amount === null ? null : usdc(t.amount, 2),
-    fees: fees === null ? null : usdc(fees, 2),
+    sent: t.amount === null ? null : usdc(t.amount, 2, t.coin),
+    fees: fees === null ? null : usdc(fees, 2, t.coin),
     date: formatUtcDate(t.at),
     arrival: arrivalOutcomeLine(t.arrival),
   };

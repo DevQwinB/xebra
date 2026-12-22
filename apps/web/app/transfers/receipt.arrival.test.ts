@@ -4,6 +4,7 @@ import { receiptFigures } from "./receipt";
 
 const row = (arrival?: RecordedTransfer["arrival"]): RecordedTransfer => ({
   id: "a",
+  coin: "USDC",
   source: "arc",
   to: "stellar",
   proof: "relayed",
