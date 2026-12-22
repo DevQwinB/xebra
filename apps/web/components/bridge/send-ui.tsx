@@ -132,6 +132,17 @@ export function ChainLogo({ chain }: { chain: string }) {
 
 export const chainName = (c: string): string => CHAIN_NAMES[c as Chain] ?? c;
 
+/**
+ * The coins to offer for a route: only those the route carries, each once, in the order the route
+ * lists them. A coin the route cannot take is left out, not greyed. The coin already chosen is
+ * always in the list, so the field never shows a value it has no option for.
+ */
+export function visibleCoins(available: readonly string[] | undefined, current: string): string[] {
+  const unique = [...new Set(available ?? [])];
+  if (unique.length === 0) return [current];
+  return unique.includes(current) ? unique : [current, ...unique];
+}
+
 /** "You send": the amount, with the coin it is in. */
 export function AmountField({
   id,
@@ -140,6 +151,8 @@ export function AmountField({
   onChange,
   onBlur,
   coin = "USDC",
+  coins,
+  onCoinChange,
   error,
   hint,
   balance,
@@ -151,6 +164,9 @@ export function AmountField({
   onChange: (v: string) => void;
   onBlur?: (() => void) | undefined;
   coin?: string | undefined;
+  /** Coins supported by the active route; unsupported coins are omitted (hidden, not greyed out). */
+  coins?: readonly string[] | undefined;
+  onCoinChange?: ((coin: string) => void) | undefined;
   /** Shown under the field, and marks it. */
   error?: ReactNode | undefined;
   /** A quiet line under the field (a limit, say) when there is no error. */
@@ -160,6 +176,8 @@ export function AmountField({
   disabled?: boolean | undefined;
 }) {
   const errId = `${id}-err`;
+  const options = visibleCoins(coins, coin);
+  const canPick = Boolean(onCoinChange && options.length > 1);
   return (
     <div className="field">
       <div className="lab">
@@ -195,10 +213,28 @@ export function AmountField({
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
         />
-        <span className="cpick still">
-          <CoinLogo coin={coin} />
-          <span>{coin}</span>
-        </span>
+        {canPick ? (
+          <label className="cpick">
+            <CoinLogo coin={coin} />
+            <select
+              aria-label="Coin you send"
+              value={coin}
+              disabled={disabled}
+              onChange={(e) => onCoinChange?.(e.target.value)}
+            >
+              {options.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          <span className="cpick still">
+            <CoinLogo coin={coin} />
+            <span>{coin}</span>
+          </span>
+        )}
       </div>
       {error ? (
         <p className="err" id={errId} role="alert">
