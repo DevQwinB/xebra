@@ -520,3 +520,23 @@ describe("the fees page and other coins", () => {
     expect(otherCoins(undefined)).toEqual([]);
   });
 });
+
+describe("how it works and other coins", () => {
+  const how = (coins?: Parameters<typeof buildDocs>[2]) =>
+    buildDocs(offeredRoutes(LIVE, PRODUCTION), false, coins).find((d) => d.path === "/how-it-works")
+      ?.markdown ?? "";
+
+  it("says nothing of other coins while no route carries one", () => {
+    expect(how()).not.toContain("Other stablecoins");
+  });
+
+  it("explains them once the API lists one, and says there is no swap", () => {
+    const md = how(
+      coinEntriesFromApi({ routes: [{ from: "stellar", to: "ink", coins: ["USDT0"] }] }),
+    );
+    expect(md).toContain("## Other stablecoins");
+    expect(md).toContain("USDT0 do not go through Circle");
+    expect(md).toContain("over LayerZero");
+    expect(md).toContain("The coin you send is the coin that arrives");
+  });
+});

@@ -85,7 +85,17 @@ Xebra's contracts are open source and cap each transfer through them: ${FEES.min
   };
 }
 
-function howItWorks(): Doc {
+/** How it works, in plain words, for a coin other than USDC. Only while a route carries one. */
+function otherCoinsHow(coins: readonly string[]): string {
+  if (coins.length === 0) return "";
+  return `## Other stablecoins
+
+${list([...coins])} do not go through Circle. The company that issues the coin runs its own contracts, and they move it over LayerZero: the coin is taken out on the chain you send from and given out on the chain you send to. The coin you send is the coin that arrives, and no Xebra contract holds it on the way. It is slower than USDC, because LayerZero checks the message on the way: the bridge says how long before you sign. If it stops, the coins are not lost and the receiver can finish it.
+
+`;
+}
+
+function howItWorks(coins: readonly string[] = []): Doc {
   return {
     path: "/how-it-works",
     markdownPath: md("/how-it-works"),
@@ -123,7 +133,7 @@ Nothing is lost. Each transfer names no particular party to complete it, so once
 
 USDC on Solana is held in a token account that belongs to a wallet. You give the bridge the wallet address; it works out the token account. If the wallet has none yet, Circle opens it during delivery, for a higher delivery fee that the bridge shows before you sign.
 
-## Related
+${otherCoinsHow(coins)}## Related
 
 - [Fees](/fees)
 - [Routes](/routes)
@@ -565,7 +575,7 @@ export function buildDocs(
 ): Doc[] {
   return [
     overview(routes, arcViaWrapper),
-    howItWorks(),
+    howItWorks(otherCoins(routeCoins)),
     fees(routes, arcViaWrapper, otherCoins(routeCoins)),
     routesIndex(routes, routeCoins),
     security(arcViaWrapper),
